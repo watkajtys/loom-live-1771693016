@@ -3,46 +3,60 @@
 <html class="dark" lang="en"><head>
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
-<title>Infinite Spatial Canvas Workspace</title>
+<title>Behavior Tree Editor Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
 <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
-<script>
+<script id="tailwind-config">
         tailwind.config = {
             darkMode: "class",
             theme: {
                 extend: {
                     colors: {
-                        "primary": "#135bec",
-                        "background-light": "#f6f6f8",
-                        "background-dark": "#101622",
+                        "primary": "#1392ec",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101a22",
+                        "surface-dark": "#1c2833",
+                        "accent-neon": "#0bda5b",
                     },
                     fontFamily: {
-                        "display": ["Inter", "sans-serif"]
+                        "display": ["Space Grotesk", "sans-serif"],
+                        "mono": ["monospace"]
                     },
-                    borderRadius: { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "2xl": "1rem", "full": "9999px" },
+                    borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+                    backgroundImage: {
+                        'grid-pattern': "linear-gradient(to right, #24303b 1px, transparent 1px), linear-gradient(to bottom, #24303b 1px, transparent 1px)",
+                    }
                 },
             },
         }
     </script>
 <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        /* Custom scrollbar hide for cleaner UI */
-        .no-scrollbar::-webkit-scrollbar {
+        /* Custom scrollbar for logs */
+        .scrollbar-hide::-webkit-scrollbar {
             display: none;
         }
-        .no-scrollbar {
+        .scrollbar-hide {
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
         
-        /* Grid Pattern */
-        .bg-grid-pattern {
-            background-size: 40px 40px;
-            background-image: linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                              linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        /* Node connecting lines simulation */
+        .connector-path {
+            stroke-dasharray: 10;
+            animation: dash 30s linear infinite;
+        }
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -1000;
+            }
+        }
+        
+        .glass-panel {
+            background: rgba(28, 40, 51, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
         }
     </style>
 <style>
@@ -51,135 +65,253 @@
     }
   </style>
   </head>
-<body class="bg-background-light dark:bg-background-dark h-screen w-full overflow-hidden relative font-display text-slate-900 dark:text-slate-100 selection:bg-primary/30">
-<!-- Infinite Canvas Container -->
-<div class="absolute inset-0 w-[200%] h-[200%] -left-[50%] -top-[30%] bg-grid-pattern transform scale-100 origin-center cursor-grab active:cursor-grabbing">
-<!-- SVG Layer for Connection Lines -->
-<svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
-<!-- Curve from Image to Text -->
-<path d="M 50% 45% C 55% 45%, 60% 50%, 65% 55%" fill="none" stroke="#135bec" stroke-opacity="0.4" stroke-width="2"></path>
-<!-- Curve from Text to Video -->
-<path d="M 65% 58% C 65% 65%, 55% 70%, 50% 75%" fill="none" stroke="#135bec" stroke-opacity="0.4" stroke-width="2"></path>
-<!-- Curve from Image to PDF -->
-<path d="M 48% 45% C 40% 45%, 35% 50%, 30% 60%" fill="none" stroke="#135bec" stroke-opacity="0.4" stroke-width="2"></path>
-</svg>
-<!-- Node 1: Image Card (Center-ish Top) -->
-<div class="absolute left-[45%] top-[40%] w-72 bg-[#192233] rounded-xl shadow-lg border border-slate-700/50 p-3 z-10 hover:border-primary/50 transition-colors group">
-<div class="w-full aspect-video bg-cover bg-center rounded-lg mb-3 relative overflow-hidden" data-alt="Team brainstorming session on a whiteboard" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCIWGZTeP8L2a2CinGR6wY8BIxzM-SSfav4Rzem8OQLrrysDGj_rT2Xx7IvHBUFsPdWmN34cpiRpPC3fmzgu6L66bknBVEMx3VWW8vjOeAX_hyFJxMW_U1-qlqtqs5ZuevZxUWn2JxTah50THIo_IVA-P7d-K5konp8oB_bV7tgXR0tMknAzxTxA43Msvslu7VJ9sp2ul12uTwaHNZo8mfsZBAzcl6ER6EvXTWHoidqXzgRfco9eky_3Wo_F8i5x9dcVsRU_hX8V44');">
-<div class="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors"></div>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-slate-100 font-display h-screen flex flex-col overflow-hidden relative">
+<!-- Top Header / Status Bar -->
+<header class="flex items-center justify-between px-4 py-3 bg-surface-dark/90 border-b border-white/5 z-20">
+<div class="flex items-center gap-3">
+<div class="p-1.5 rounded bg-primary/20 text-primary">
+<span class="material-symbols-outlined text-xl">hub</span>
 </div>
-<div class="flex justify-between items-start">
 <div>
-<h3 class="text-sm font-bold text-white">Whiteboard Session</h3>
-<p class="text-xs text-slate-400">Captured 2h ago</p>
+<h1 class="text-sm font-bold uppercase tracking-widest leading-none text-white">BT: ECO-SIM</h1>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-accent-neon opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-accent-neon"></span>
+</span>
+<span class="text-[10px] font-mono text-slate-400 uppercase tracking-wider">System Online</span>
 </div>
-<button class="text-slate-500 hover:text-white transition-colors">
-<span class="material-symbols-outlined text-lg">more_horiz</span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="flex items-center justify-center h-9 w-9 rounded-lg bg-surface-dark border border-white/10 text-slate-300 hover:text-white hover:border-primary/50 transition-colors">
+<span class="material-symbols-outlined text-xl">settings</span>
+</button>
+<button class="flex items-center justify-center h-9 w-9 rounded-lg bg-primary text-white shadow-[0_0_10px_rgba(19,146,236,0.3)] hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined text-xl">play_arrow</span>
 </button>
 </div>
-</div>
-<!-- Node 2: Text Snippet (Right Side) -->
-<div class="absolute left-[65%] top-[55%] w-64 bg-[#192233] rounded-xl shadow-lg border border-slate-700/50 p-4 z-10 hover:border-primary/50 transition-colors">
-<div class="flex items-center gap-2 mb-2 text-yellow-400">
-<span class="material-symbols-outlined text-base">sticky_note_2</span>
-<span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Note</span>
-</div>
-<p class="text-slate-200 text-sm leading-relaxed">
-                Remember to check the API docs for the new endpoint regarding user authentication flows.
-            </p>
-<div class="mt-3 flex -space-x-2">
-<div class="w-6 h-6 rounded-full bg-slate-600 border border-[#192233]" title="User A"></div>
-<div class="w-6 h-6 rounded-full bg-primary border border-[#192233] flex items-center justify-center text-[10px] text-white" title="User B">JP</div>
-</div>
-</div>
-<!-- Node 3: Video Node (Bottom Center) -->
-<div class="absolute left-[45%] top-[72%] w-80 bg-[#192233] rounded-xl shadow-lg border border-slate-700/50 overflow-hidden z-10 hover:border-primary/50 transition-colors group">
-<div class="relative h-40 bg-cover bg-center" data-alt="User interview video recording thumbnail" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuC9qD5piMG4PhpYIIOgSmoMNOiBwVI1UkREDz67f_uj_5254SXqbPCRkjZ5-u95KYRLnDCxwOHjK4JY4kTTfB96dqbIUnZi1nOHvoLJvm0mqZVBVcMa8wRNWL2zb-y5oZsU-6If21vmKqqTVxwjhNq6I4K0IOdeYilzMl1es0YxX-d4wLL4xf5h-EDxz4BTSf88p72dedN-SMcSSIGQ9br00SGn3GnwNv32zyHkSlr3_EWelTfNyYN2OlvZ6gt-Dr2klAIm5g3zKO4');">
-<div class="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/20 transition-all">
-<div class="w-12 h-12 rounded-full bg-primary/90 text-white flex items-center justify-center backdrop-blur-sm shadow-xl transform group-hover:scale-110 transition-transform">
-<span class="material-symbols-outlined filled">play_arrow</span>
-</div>
-</div>
-<div class="absolute bottom-2 right-2 bg-black/60 px-1.5 py-0.5 rounded text-[10px] font-medium text-white">04:32</div>
+</header>
+<!-- Main Workspace (Canvas) -->
+<main class="flex-1 relative overflow-hidden bg-background-dark">
+<!-- Grid Background -->
+<div class="absolute inset-0 bg-grid-pattern bg-[length:24px_24px] opacity-20 pointer-events-none"></div>
+<!-- SVG Connection Layer -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none z-0">
+<!-- Root to Selector -->
+<path d="M190 120 C 190 150, 190 150, 190 180" fill="none" stroke="#3b4954" stroke-width="2"></path>
+<!-- Selector to Left Branch -->
+<path class="connector-path opacity-80" d="M190 234 C 190 264, 100 264, 100 290" fill="none" stroke="#1392ec" stroke-width="2"></path>
+<!-- Selector to Right Branch -->
+<path d="M190 234 C 190 264, 280 264, 280 290" fill="none" stroke="#3b4954" stroke-width="2"></path>
+<!-- Left Branch to Leaf -->
+<path class="connector-path opacity-80" d="M100 344 C 100 374, 100 374, 100 400" fill="none" stroke="#1392ec" stroke-width="2"></path>
+</svg>
+<!-- Canvas Nodes Container -->
+<div class="absolute inset-0 z-10 p-4 transform scale-100 origin-top-left">
+<!-- Root Node -->
+<div class="absolute top-12 left-1/2 -translate-x-1/2 w-40 bg-surface-dark border border-white/10 rounded-lg shadow-lg flex flex-col">
+<div class="px-3 py-1.5 bg-primary/20 rounded-t-lg border-b border-white/5 flex items-center justify-between">
+<span class="text-[10px] font-bold text-primary uppercase tracking-wider">Root</span>
+<span class="material-symbols-outlined text-primary text-[14px]">psychology</span>
 </div>
 <div class="p-3">
-<h3 class="text-sm font-bold text-white mb-1">User Interview #4</h3>
-<div class="flex items-center gap-2 text-xs text-slate-400">
-<span class="material-symbols-outlined text-sm">videocam</span>
-<span>Zoom Recording</span>
+<p class="text-sm font-medium text-white text-center">Agent: Wolf</p>
+</div>
+<!-- Output Port -->
+<div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-500 border border-background-dark"></div>
+</div>
+<!-- Selector Node -->
+<div class="absolute top-[180px] left-1/2 -translate-x-1/2 w-44 bg-surface-dark border border-white/10 rounded-lg shadow-lg flex flex-col">
+<!-- Input Port -->
+<div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-500 border border-background-dark"></div>
+<div class="px-3 py-1.5 bg-purple-500/10 rounded-t-lg border-b border-white/5 flex items-center justify-between">
+<span class="text-[10px] font-bold text-purple-400 uppercase tracking-wider">Selector</span>
+<span class="material-symbols-outlined text-purple-400 text-[14px]">alt_route</span>
+</div>
+<div class="p-3">
+<p class="text-sm font-medium text-white text-center">Priority Check</p>
+</div>
+<!-- Output Port -->
+<div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-500 border border-background-dark"></div>
+</div>
+<!-- Condition Node (Active) -->
+<div class="absolute top-[290px] left-[20px] w-40 bg-surface-dark border border-primary rounded-lg shadow-[0_0_15px_rgba(19,146,236,0.15)] flex flex-col">
+<!-- Input Port -->
+<div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary border border-background-dark"></div>
+<div class="px-3 py-1.5 bg-primary/20 rounded-t-lg border-b border-primary/30 flex items-center justify-between">
+<span class="text-[10px] font-bold text-primary uppercase tracking-wider">Condition</span>
+<div class="flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+</div>
+</div>
+<div class="p-3">
+<p class="text-xs text-slate-400 mb-1">Energy Level</p>
+<div class="flex items-center justify-between">
+<p class="text-sm font-bold text-white">&lt; 30%</p>
+<span class="text-[10px] text-accent-neon font-mono">TRUE</span>
+</div>
+</div>
+<!-- Output Port -->
+<div class="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary border border-background-dark"></div>
+</div>
+<!-- Action Node (Active) -->
+<div class="absolute top-[400px] left-[20px] w-40 bg-surface-dark border border-accent-neon/50 rounded-lg shadow-lg flex flex-col">
+<!-- Input Port -->
+<div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-primary border border-background-dark"></div>
+<div class="px-3 py-1.5 bg-accent-neon/10 rounded-t-lg border-b border-accent-neon/20 flex items-center justify-between">
+<span class="text-[10px] font-bold text-accent-neon uppercase tracking-wider">Action</span>
+<span class="material-symbols-outlined text-accent-neon text-[14px]">search</span>
+</div>
+<div class="p-3">
+<p class="text-sm font-medium text-white">Find Food</p>
+<div class="mt-2 h-1 w-full bg-slate-700 rounded-full overflow-hidden">
+<div class="h-full bg-accent-neon w-2/3"></div>
 </div>
 </div>
 </div>
-<!-- Node 4: PDF File (Left Side) -->
-<div class="absolute left-[25%] top-[58%] w-56 bg-[#192233] rounded-xl shadow-lg border border-slate-700/50 p-3 flex items-center gap-3 z-10 hover:border-primary/50 transition-colors cursor-pointer">
-<div class="w-10 h-10 rounded-lg bg-red-500/20 text-red-400 flex items-center justify-center shrink-0">
-<span class="material-symbols-outlined">picture_as_pdf</span>
+<!-- Sequence Node (Inactive) -->
+<div class="absolute top-[290px] right-[20px] w-40 bg-surface-dark border border-white/10 rounded-lg shadow-lg opacity-60 flex flex-col grayscale">
+<!-- Input Port -->
+<div class="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-500 border border-background-dark"></div>
+<div class="px-3 py-1.5 bg-slate-700/30 rounded-t-lg border-b border-white/5 flex items-center justify-between">
+<span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Sequence</span>
+<span class="material-symbols-outlined text-slate-400 text-[14px]">format_list_numbered</span>
 </div>
-<div class="min-w-0 flex-1">
-<h3 class="text-sm font-bold text-white truncate">Competitor Analysis.pdf</h3>
-<p class="text-xs text-slate-400">2.4 MB</p>
+<div class="p-3">
+<p class="text-sm font-medium text-slate-300 text-center">Patrol Route</p>
 </div>
 </div>
 </div>
-<!-- UI Overlay Layer (Fixed) -->
-<div class="absolute inset-0 pointer-events-none flex flex-col justify-between p-4 z-50">
-<!-- Top Left: Header / HUD -->
-<div class="pointer-events-auto self-start">
-<div class="flex items-center gap-3 bg-[#192233]/80 backdrop-blur-md border border-white/10 p-2 pr-4 rounded-xl shadow-lg">
-<button class="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 text-white transition-colors">
-<span class="material-symbols-outlined">menu</span>
+<!-- Floating UI Elements -->
+<!-- Simulation View (PIP) -->
+<div class="absolute top-4 right-4 w-32 h-24 bg-black border border-white/10 rounded-lg overflow-hidden shadow-2xl z-30 group">
+<div class="absolute top-1 right-1 z-10 flex gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
+</div>
+<!-- Sim View Background Image -->
+<img alt="Top down view of digital simulation with glowing nodes" class="w-full h-full object-cover opacity-60 group-hover:opacity-80 transition-opacity" data-alt="Digital simulation top-down view" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7xurZhNWrVtkswZ_PTOoLf_B7X-eJ3hWvjUaIO-mLcC6yaDdnQOAVBwHvX5k0uU6ELlt0Z3YoLDhgLfccXls6fI3xMjlm0pffBoESsf7CGc6dDMIZZPTrbOMJUkpLIfla58-WvZEuEEscaWec1TnCopT4vGYuGn9Kr2Od9-eurPV6JE-ZnzHdSSj9vYtaIeRAl1jz8ePULbuKfLHMzqy-B1g8V1Q9ejYHQ9k6kE1fpZXpMKz1gw4QhK2nbTt1ONVLmu0EwLIy3FU"/>
+<div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-1">
+<p class="text-[8px] font-mono text-white text-right">CAM-02</p>
+</div>
+</div>
+<!-- Left Toolbar / Node Library Trigger -->
+<div class="absolute left-4 top-1/2 -translate-y-1/2 flex flex-col gap-3 z-20">
+<button class="w-10 h-10 rounded-full bg-surface-dark border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:border-primary hover:bg-primary/10 transition-all shadow-lg group relative">
+<span class="material-symbols-outlined">add</span>
+<span class="absolute left-full ml-2 px-2 py-1 bg-black text-white text-xs rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none">Add Node</span>
 </button>
+<button class="w-10 h-10 rounded-full bg-surface-dark border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:border-primary hover:bg-primary/10 transition-all shadow-lg">
+<span class="material-symbols-outlined">zoom_in</span>
+</button>
+<button class="w-10 h-10 rounded-full bg-surface-dark border border-white/10 flex items-center justify-center text-slate-400 hover:text-white hover:border-primary hover:bg-primary/10 transition-all shadow-lg">
+<span class="material-symbols-outlined">center_focus_strong</span>
+</button>
+</div>
+</main>
+<!-- Bottom Data Console -->
+<div class="h-auto bg-surface-dark border-t border-white/5 z-20 flex flex-col">
+<!-- Metrics Bar -->
+<div class="flex items-center justify-between px-4 py-2 bg-black/20 border-b border-white/5">
+<div class="flex gap-4">
 <div class="flex flex-col">
-<h1 class="text-sm font-bold text-white leading-tight">Project Alpha</h1>
-<span class="text-[10px] text-slate-400 font-medium">Mind Map â¢ Last edited just now</span>
-</div>
-<div class="h-6 w-px bg-white/10 mx-1"></div>
-<button class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/5 text-slate-300 transition-colors">
-<span class="material-symbols-outlined text-lg">search</span>
-</button>
+<span class="text-[10px] text-slate-500 font-mono uppercase">TPS Stability</span>
+<div class="flex items-baseline gap-1">
+<span class="text-sm font-bold text-white font-mono">59.8</span>
+<span class="text-[10px] text-accent-neon font-mono">â²</span>
 </div>
 </div>
-<!-- Right Side: Zoom Controls -->
-<div class="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-auto flex flex-col gap-2">
-<div class="flex flex-col bg-[#192233]/80 backdrop-blur-md border border-white/10 rounded-lg shadow-lg overflow-hidden">
-<button class="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 transition-colors border-b border-white/5">
-<span class="material-symbols-outlined text-xl">add</span>
-</button>
-<button class="w-10 h-10 flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 transition-colors">
-<span class="material-symbols-outlined text-xl">remove</span>
-</button>
-</div>
-<button class="w-10 h-10 bg-[#192233]/80 backdrop-blur-md border border-white/10 rounded-lg shadow-lg flex items-center justify-center text-white hover:bg-white/10 active:bg-white/20 transition-colors">
-<span class="material-symbols-outlined text-xl">center_focus_strong</span>
-</button>
-</div>
-<!-- Bottom Section -->
-<div class="pointer-events-auto w-full flex items-end justify-center relative pb-2">
-<!-- Bottom Gradient for FAB contrast -->
-<div class="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background-dark to-transparent pointer-events-none -z-10"></div>
-<!-- FAB: Add Node -->
-<button class="w-16 h-16 rounded-full bg-primary text-white shadow-[0_0_20px_rgba(19,91,236,0.5)] flex items-center justify-center hover:scale-105 active:scale-95 transition-all group z-20">
-<span class="material-symbols-outlined text-3xl group-hover:rotate-90 transition-transform duration-300">add</span>
-</button>
-<!-- Mini Map (Bottom Right) -->
-<div class="absolute right-0 bottom-0 pointer-events-auto">
-<div class="w-24 h-36 bg-[#192233]/90 backdrop-blur-md border border-white/10 rounded-lg shadow-xl relative overflow-hidden group hover:border-white/20 transition-colors">
-<!-- Mini Map Grid -->
-<div class="absolute inset-0 opacity-20 bg-grid-pattern" style="background-size: 10px 10px;"></div>
-<!-- Mini Nodes (Simplified representation) -->
-<div class="absolute left-[45%] top-[40%] w-4 h-3 bg-slate-500 rounded-[1px]"></div>
-<div class="absolute left-[65%] top-[55%] w-3 h-3 bg-yellow-500/50 rounded-[1px]"></div>
-<div class="absolute left-[45%] top-[72%] w-4 h-4 bg-primary/50 rounded-[1px]"></div>
-<div class="absolute left-[25%] top-[58%] w-3 h-2 bg-red-500/50 rounded-[1px]"></div>
-<!-- Viewport Indicator -->
-<div class="absolute left-[40%] top-[35%] w-1/3 h-1/3 border-2 border-primary rounded-sm bg-primary/10 shadow-[0_0_10px_rgba(19,91,236,0.3)] cursor-move"></div>
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-500 font-mono uppercase">Entities</span>
+<div class="flex items-baseline gap-1">
+<span class="text-sm font-bold text-white font-mono">142</span>
 </div>
 </div>
-<!-- Zoom Level Badge (Bottom Left) -->
-<div class="absolute left-0 bottom-0 pointer-events-auto">
-<div class="bg-[#192233]/80 backdrop-blur-md border border-white/10 px-2 py-1 rounded-md text-[10px] font-mono text-slate-400">
-                    100%
-                </div>
+<div class="flex flex-col">
+<span class="text-[10px] text-slate-500 font-mono uppercase">CPU Load</span>
+<div class="flex items-baseline gap-1">
+<span class="text-sm font-bold text-primary font-mono">12ms</span>
+</div>
+</div>
+</div>
+<button class="text-[10px] font-bold text-primary uppercase border border-primary/30 rounded px-2 py-1 hover:bg-primary/10">
+                View Graphs
+            </button>
+</div>
+<!-- Live Logs -->
+<div class="h-24 overflow-y-auto scrollbar-hide bg-black/40 px-4 py-2 font-mono text-xs space-y-1 relative">
+<div class="absolute top-0 right-0 p-1">
+<span class="material-symbols-outlined text-slate-600 text-sm">history</span>
+</div>
+<div class="flex gap-2 text-slate-500">
+<span class="text-slate-600">[10:42:01]</span>
+<span>Sys: Auto-save completed.</span>
+</div>
+<div class="flex gap-2 text-slate-400">
+<span class="text-slate-600">[10:42:05]</span>
+<span>Agent<span class="text-primary">#44</span>: State change -&gt; <span class="text-accent-neon">Hunting</span></span>
+</div>
+<div class="flex gap-2 text-slate-400">
+<span class="text-slate-600">[10:42:06]</span>
+<span>Agent<span class="text-primary">#12</span>: Path blocked, recalculating...</span>
+</div>
+<div class="flex gap-2 text-slate-400">
+<span class="text-slate-600">[10:42:08]</span>
+<span>Agent<span class="text-primary">#44</span>: Target acquired (Rabbit_02)</span>
+</div>
+<div class="flex gap-2 text-white/90 bg-white/5 -mx-4 px-4 py-0.5 border-l-2 border-primary">
+<span class="text-slate-500">[10:42:09]</span>
+<span>Event: Predator sighting in Sector 4</span>
+</div>
+</div>
+</div>
+<!-- Bottom Navigation Bar (Refined Component) -->
+<div class="flex justify-around items-center border-t border-white/5 bg-surface-dark px-2 pb-5 pt-3">
+<a class="flex flex-1 flex-col items-center gap-1 rounded-lg text-primary group" href="#">
+<div class="relative flex h-8 items-center justify-center transition-transform group-active:scale-95">
+<span class="material-symbols-outlined text-[24px]">hub</span>
+<span class="absolute -bottom-1 w-1 h-1 rounded-full bg-primary"></span>
+</div>
+<p class="text-[10px] font-medium tracking-wide">Editor</p>
+</a>
+<a class="flex flex-1 flex-col items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors group" href="#">
+<div class="flex h-8 items-center justify-center transition-transform group-active:scale-95">
+<span class="material-symbols-outlined text-[24px]">library_books</span>
+</div>
+<p class="text-[10px] font-medium tracking-wide">Library</p>
+</a>
+<a class="flex flex-1 flex-col items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors group" href="#">
+<div class="flex h-8 items-center justify-center transition-transform group-active:scale-95">
+<span class="material-symbols-outlined text-[24px]">view_in_ar</span>
+</div>
+<p class="text-[10px] font-medium tracking-wide">Sim View</p>
+</a>
+<a class="flex flex-1 flex-col items-center gap-1 text-slate-500 hover:text-slate-300 transition-colors group" href="#">
+<div class="flex h-8 items-center justify-center transition-transform group-active:scale-95">
+<span class="material-symbols-outlined text-[24px]">tune</span>
+</div>
+<p class="text-[10px] font-medium tracking-wide">Settings</p>
+</a>
+</div>
+<!-- Active Drawer Overlay (Hidden by default, showing concept for 'Add Node') -->
+<!-- This would be toggled via JS in a real app, here visualized as a collapsed state at the bottom or hidden -->
+<div class="hidden absolute inset-0 bg-black/60 z-40 backdrop-blur-sm">
+<div class="absolute bottom-0 left-0 w-full bg-surface-dark rounded-t-2xl border-t border-white/10 p-4 pb-8 animate-slide-up">
+<div class="w-12 h-1 bg-white/20 rounded-full mx-auto mb-6"></div>
+<h3 class="text-lg font-bold text-white mb-4 px-2">Node Library</h3>
+<div class="grid grid-cols-3 gap-3">
+<div class="bg-background-dark p-3 rounded-lg border border-white/5 flex flex-col items-center gap-2 hover:border-primary/50">
+<span class="material-symbols-outlined text-primary">psychology</span>
+<span class="text-xs text-slate-300">Selector</span>
+</div>
+<div class="bg-background-dark p-3 rounded-lg border border-white/5 flex flex-col items-center gap-2 hover:border-primary/50">
+<span class="material-symbols-outlined text-purple-400">alt_route</span>
+<span class="text-xs text-slate-300">Sequence</span>
+</div>
+<div class="bg-background-dark p-3 rounded-lg border border-white/5 flex flex-col items-center gap-2 hover:border-primary/50">
+<span class="material-symbols-outlined text-accent-neon">search</span>
+<span class="text-xs text-slate-300">Action</span>
+</div>
 </div>
 </div>
 </div>
